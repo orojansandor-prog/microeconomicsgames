@@ -7,7 +7,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useI18n } from '../../lib/i18n'
-import { useAuth } from '../../lib/auth'
 import { submitScore, calcTimeBonus } from '../../lib/scores'
 import GameTimer from '../GameTimer'
 import {
@@ -18,7 +17,6 @@ import {
 import { BC_SCENARIOS, pickBCRandom } from '../../engine/bc-scenarios'
 import BudgetChart from './charts/BudgetChart'
 import NotationBox from '../NotationBox'
-import Leaderboard from '../Leaderboard'
 
 type Phase = 'try' | 'reveal'
 
@@ -26,9 +24,7 @@ const TOTAL_SECONDS = 120
 
 export default function BCLevel4() {
   const { t } = useI18n()
-  const { session } = useAuth()
   const [sc] = useState(() => pickBCRandom(BC_SCENARIOS))
-  const [leaderboardKey, setLeaderboardKey] = useState(0)
   const p = sc.params
   const orig = solveOptimum(p)
 
@@ -73,11 +69,9 @@ export default function BCLevel4() {
     const tbNow = calcTimeBonus(timeRemaining, TOTAL_SECONDS)
     const apNow = calcGuessScore(guessMode, slutsky)
     const totalNow = apNow + tbNow
-    if (session && !scored) {
+    if (!scored) {
       setScored(true)
       submitScore({
-        user_id: session.user.id,
-        user_email: session.user.email!,
         level: 16,
         score: totalNow,
         accuracy_points: apNow,
@@ -85,7 +79,7 @@ export default function BCLevel4() {
         quiz_points: 0,
         time_taken_seconds: TOTAL_SECONDS - timeRemaining,
         scenario_id: `bc-l4-${sc.id}`,
-      }).then(() => setLeaderboardKey(k => k + 1))
+      })
     }
   }
 
@@ -585,11 +579,6 @@ export default function BCLevel4() {
             </div>
 
             
-            {/* Leaderboard */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-              <h2 className="font-bold text-slate-800 mb-4">🏆 {t('4. szint (FE)', 'Level 4 (BC)')}</h2>
-              <Leaderboard level={16} refreshKey={leaderboardKey} />
-            </div>
 
             {/* Navigáció */}
             <div className="flex gap-3">

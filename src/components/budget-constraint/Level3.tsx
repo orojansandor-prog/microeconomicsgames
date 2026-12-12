@@ -7,7 +7,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useI18n } from '../../lib/i18n'
-import { useAuth } from '../../lib/auth'
 import { submitScore, calcAccuracyPoints, calcTimeBonus } from '../../lib/scores'
 import GameTimer from '../GameTimer'
 import {
@@ -21,7 +20,6 @@ import {
 import { BC_SCENARIOS, pickBCRandom } from '../../engine/bc-scenarios'
 import BudgetChart from './charts/BudgetChart'
 import NotationBox from '../NotationBox'
-import Leaderboard from '../Leaderboard'
 
 type Phase = 'try' | 'reveal'
 
@@ -29,9 +27,7 @@ const TOTAL_SECONDS = 120
 
 export default function BCLevel3() {
   const { t } = useI18n()
-  const { session } = useAuth()
   const [sc] = useState(() => pickBCRandom(BC_SCENARIOS))
-  const [leaderboardKey, setLeaderboardKey] = useState(0)
   const p = sc.params
   const [phase, setPhase] = useState<Phase>('try')
   const [playerX, setPlayerX] = useState(Math.round(xIntercept(p) / 4))
@@ -68,11 +64,9 @@ export default function BCLevel3() {
     const tbNow = calcTimeBonus(timeRemaining, TOTAL_SECONDS)
     const apNow = calcAccuracyPoints(playerX, opt.X_star)
     const totalNow = apNow + tbNow
-    if (session && !scored) {
+    if (!scored) {
       setScored(true)
       submitScore({
-        user_id: session.user.id,
-        user_email: session.user.email!,
         level: 15,
         score: totalNow,
         accuracy_points: apNow,
@@ -80,7 +74,7 @@ export default function BCLevel3() {
         quiz_points: 0,
         time_taken_seconds: TOTAL_SECONDS - timeRemaining,
         scenario_id: `bc-l3-${sc.id}`,
-      }).then(() => setLeaderboardKey(k => k + 1))
+      })
     }
   }
 
@@ -494,11 +488,6 @@ export default function BCLevel3() {
             </div>
 
             
-            {/* Leaderboard */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-              <h2 className="font-bold text-slate-800 mb-4">🏆 {t('3. szint (FE)', 'Level 3 (BC)')}</h2>
-              <Leaderboard level={15} refreshKey={leaderboardKey} />
-            </div>
 
             {/* Navigáció */}
             <div className="flex gap-3">

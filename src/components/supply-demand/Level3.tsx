@@ -1,7 +1,6 @@
 import { useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useI18n } from '../../lib/i18n'
-import { useAuth } from '../../lib/auth'
 import { solvePriceCeiling, solvePriceFloor, solveEquilibrium } from '../../engine/supply-demand'
 import { SD_LEVEL3_QUIZ, pickQuestions } from '../../engine/supply-demand-quiz'
 import { SD_LEVEL3_SCENARIOS, pickSDRandom } from '../../engine/supply-demand-scenarios'
@@ -10,7 +9,6 @@ import SupplyDemandChart from './charts/SupplyDemandChart'
 import GameTimer from '../GameTimer'
 import QuizPanel from '../QuizPanel'
 import NotationBox from '../NotationBox'
-import Leaderboard from '../Leaderboard'
 
 type Phase = 'choose' | 'try' | 'quiz' | 'reveal'
 type Scenario = 'ceiling' | 'floor'
@@ -28,10 +26,8 @@ function calcAccuracyInline(playerGuess: number, correct: number): number {
 
 export default function SDLevel3() {
   const { t } = useI18n()
-  const { session } = useAuth()
 
   const [sc] = useState(() => pickSDRandom(SD_LEVEL3_SCENARIOS))
-  const [leaderboardKey, setLeaderboardKey] = useState(0)
   const PARAMS = sc.params
   const CEILING_PRICE = sc.ceilingPrice
   const FLOOR_PRICE = sc.floorPrice
@@ -98,10 +94,8 @@ export default function SDLevel3() {
     setQuizPoints(qp)
     setTotalScore(total)
 
-    if (session) {
+    {
       submitScore({
-        user_id: session.user.id,
-        user_email: session.user.email ?? '',
         level: 7,
         score: total,
         accuracy_points: ap,
@@ -109,7 +103,7 @@ export default function SDLevel3() {
         quiz_points: qp,
         time_taken_seconds: TOTAL_SECONDS - secondsRemainingRef.current,
         scenario_id: scenario === 'ceiling' ? `${sc.id}-ceiling` : `${sc.id}-floor`,
-      }).then(() => setLeaderboardKey(k => k + 1)).catch(() => {})
+      })
     }
 
     setPhase('reveal')
@@ -427,11 +421,6 @@ export default function SDLevel3() {
                     : t('💪 Gyakorolj még — Qd és Qs külön számolandó a szabályozott áron!', '💪 Keep practicing — compute Qd and Qs separately at the regulated price!')}
                 </span>
               </div>
-              {!session && (
-                <p className="text-xs text-indigo-200 text-center">
-                  {t('Jelentkezz be az eredmény mentéséhez.', 'Sign in to save your score.')}
-                </p>
-              )}
             </div>
 
             <div className={`rounded-2xl border-2 p-6 ${accuracyPoints >= 180
@@ -567,11 +556,6 @@ export default function SDLevel3() {
             </div>
 
             
-            {/* Leaderboard */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-              <h2 className="font-bold text-slate-800 mb-4">🏆 {t('3. szint (SD)', 'Level 3 (SD)')}</h2>
-              <Leaderboard level={7} refreshKey={leaderboardKey} />
-            </div>
 
             {/* Navigation */}
             <div className="flex gap-3">

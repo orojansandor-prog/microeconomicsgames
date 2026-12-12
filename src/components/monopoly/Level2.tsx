@@ -1,7 +1,6 @@
 import { useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useI18n } from '../../lib/i18n'
-import { useAuth } from '../../lib/auth'
 import { solvePriceDiscrimination, solveMonopoly } from '../../engine/monopoly'
 import { LEVEL2_SCENARIOS, pickRandom } from '../../engine/scenarios'
 import { LEVEL2_QUIZ, pickQuestions } from '../../engine/quiz'
@@ -9,7 +8,6 @@ import { submitScore, calcTimeBonus } from '../../lib/scores'
 import MonopolyChart from './charts/MonopolyChart'
 import GameTimer from '../GameTimer'
 import QuizPanel from '../QuizPanel'
-import Leaderboard from '../Leaderboard'
 import NotationBox from '../NotationBox'
 
 type Phase = 'try' | 'quiz' | 'reveal'
@@ -18,14 +16,12 @@ const TOTAL_SECONDS = 120
 
 export default function Level2() {
   const { t } = useI18n()
-  const { session } = useAuth()
 
   const [sc] = useState(() => pickRandom(LEVEL2_SCENARIOS))
   const [phase, setPhase] = useState<Phase>('try')
   const [timerRunning, setTimerRunning] = useState(true)
   const secondsRemainingRef = useRef(TOTAL_SECONDS)
   const [quizQuestions] = useState(() => pickQuestions(LEVEL2_QUIZ, 3))
-  const [leaderboardKey, setLeaderboardKey] = useState(0)
 
   const [accuracyPoints, setAccuracyPoints] = useState(0)
   const [timeBonus, setTimeBonusState] = useState(0)
@@ -89,10 +85,8 @@ export default function Level2() {
     setQuizPoints(qp)
     setTotalScore(total)
 
-    if (session) {
+    {
       submitScore({
-        user_id: session.user.id,
-        user_email: session.user.email ?? '',
         level: 2,
         score: total,
         accuracy_points: ap,
@@ -100,7 +94,7 @@ export default function Level2() {
         quiz_points: qp,
         time_taken_seconds: TOTAL_SECONDS - secondsRemainingRef.current,
         scenario_id: sc.id,
-      }).then(() => setLeaderboardKey(k => k + 1))
+      })
     }
 
     setPhase('reveal')
@@ -347,11 +341,6 @@ export default function Level2() {
                     : t('💪 Gyakorolj még — a két piac két külön stratégiát kíván!', '💪 Keep practicing — two markets demand two separate strategies!')}
                 </span>
               </div>
-              {!session && (
-                <p className="text-xs text-indigo-200 text-center">
-                  {t('Jelentkezz be az eredmény mentéséhez.', 'Sign in to save your score.')}
-                </p>
-              )}
             </div>
 
             {/* Optimum banner */}
@@ -431,11 +420,6 @@ export default function Level2() {
               </div>
             </div>
 
-            {/* Leaderboard */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-              <h2 className="font-bold text-slate-800 mb-4">🏆 {t('Toplista — 2. szint', 'Leaderboard — Level 2')}</h2>
-              <Leaderboard level={2} refreshKey={leaderboardKey} />
-            </div>
 
             <div className="flex gap-3">
               <button onClick={() => { setPhase('try'); setTimerRunning(true); secondsRemainingRef.current = TOTAL_SECONDS }}

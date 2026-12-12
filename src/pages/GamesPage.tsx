@@ -1,12 +1,12 @@
-import { useState, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useI18n } from '../lib/i18n'
-import { useAuth } from '../lib/auth'
 import { GAMES } from '../lib/games-registry'
-import { fetchLeaderboard, fetchMyScores, levelToGame, type LeaderboardResult, type LeaderboardRow, type MyScoreRow } from '../lib/scores'
+import { fetchMyScores, levelToGame } from '../lib/scores'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-type Panel = 'games' | 'rankings' | 'myscores'
+// [MX] K-578 A (2026-12-12): no sign-in and no leaderboard; "My Results" reads this browser's saved results.
+type Panel = 'games' | 'myscores'
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
@@ -79,132 +79,14 @@ function GameCards({ t }: { t: (hu: string, en: string) => string }) {
   )
 }
 
-// All-time rankings: game tabs → level sub-tabs → leaderboard
-// Derives everything from GAMES registry — adding a game there is all that's needed.
-function RankingsPanel({ t }: { t: (hu: string, en: string) => string }) {
-  const { session } = useAuth()
-  // Only show available games that have a scoreOffset defined
-  const availableGames = GAMES.filter(g => g.available)
-  const [gameIdx, setGameIdx] = useState(0)
-  const [levelIdx, setLevelIdx] = useState(0)
-  const [result, setResult] = useState<LeaderboardResult>({ top10: [], myEntry: null })
-  const [loading, setLoading] = useState(false)
-
-  const game = availableGames[gameIdx]
-  const scoreLevel = game.scoreOffset + (game.levels[levelIdx]?.id ?? levelIdx + 1)
-  const myUserId = session?.user?.id
-
-  useEffect(() => {
-    if (!game) return
-    setLoading(true)
-    setResult({ top10: [], myEntry: null })
-    fetchLeaderboard(scoreLevel, myUserId).then(data => { setResult(data); setLoading(false) })
-  }, [scoreLevel, myUserId, game])
-
-  function renderRow(row: LeaderboardRow, rank: number, isMe: boolean) {
-    return (
-      <tr key={rank} className={`border-b border-slate-50 last:border-0 ${isMe ? 'bg-indigo-50' : ''}`}>
-        <td className="py-3 pr-2 text-lg">
-          {rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : <span className="text-slate-400 text-sm">{rank}</span>}
-        </td>
-        <td className="py-3 font-medium text-slate-800 max-w-[140px] truncate">
-          {row.display_name}
-          {isMe && <span className="ml-1.5 text-xs bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded-full font-bold">Te</span>}
-        </td>
-        <td className="py-3 text-right font-black text-slate-900 text-base">{row.score}</td>
-        <td className="py-3 text-right text-slate-400 text-xs hidden sm:table-cell">{row.accuracy_points}</td>
-        <td className="py-3 text-right text-slate-400 text-xs hidden sm:table-cell">{row.time_bonus}</td>
-        <td className="py-3 text-right text-slate-400 text-xs hidden sm:table-cell">{row.quiz_points}</td>
-      </tr>
-    )
-  }
-
-  const tableHead = (
-    <thead>
-      <tr className="text-xs text-slate-400 border-b border-slate-100">
-        <th className="pb-3 text-left w-8">#</th>
-        <th className="pb-3 text-left">{t('Játékos', 'Player')}</th>
-        <th className="pb-3 text-right">{t('Összpont', 'Score')}</th>
-        <th className="pb-3 text-right hidden sm:table-cell">{t('Pontosság', 'Accuracy')}</th>
-        <th className="pb-3 text-right hidden sm:table-cell">{t('Időbónusz', 'Time')}</th>
-        <th className="pb-3 text-right hidden sm:table-cell">{t('Kvíz', 'Quiz')}</th>
-      </tr>
-    </thead>
-  )
-
-  return (
-    <div>
-      <h2 className="text-xl font-bold text-slate-900 mb-1">{t('All Time Rankings', 'All Time Rankings')}</h2>
-      <p className="text-sm text-slate-500 mb-6">{t('A legjobb eredmények játékonként', 'Best scores per game')}</p>
-
-      {/* Game tabs — auto-generated from GAMES registry */}
-      <div className="flex flex-wrap gap-2 mb-5">
-        {availableGames.map((g, i) => (
-          <button
-            key={g.slug}
-            onClick={() => { setGameIdx(i); setLevelIdx(0) }}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${gameIdx === i ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:border-indigo-300'}`}
-          >
-            <span>{g.icon}</span>
-            {t(g.titleHu, g.titleEn)}
-          </button>
-        ))}
-      </div>
-
-      {/* Level sub-tabs — auto-generated from selected game's levels */}
-      <div className="flex gap-1.5 mb-6 flex-wrap">
-        {(game?.levels ?? []).map((lvl, i) => (
-          <button
-            key={lvl.id}
-            onClick={() => setLevelIdx(i)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${levelIdx === i ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-500 hover:border-slate-400'}`}
-          >
-            {lvl.id}. {t(lvl.titleHu, lvl.titleEn)}
-          </button>
-        ))}
-      </div>
-
-      {/* Leaderboard table */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-5">
-        {loading ? (
-          <div className="text-center py-10 text-slate-400 text-sm">{t('Betöltés…', 'Loading…')}</div>
-        ) : result.top10.length === 0 && !result.myEntry ? (
-          <div className="text-center py-10 text-slate-400 text-sm">
-            {t('Még nincs eredmény ezen a szinten.', 'No scores yet for this level.')}
-          </div>
-        ) : (
-          <table className="w-full text-sm">
-            {tableHead}
-            <tbody>
-              {result.top10.map((row, i) => renderRow(row, i + 1, row.user_id === myUserId))}
-              {result.myEntry && (
-                <>
-                  <tr><td colSpan={6} className="py-1"><div className="border-t-2 border-dashed border-indigo-200 my-1" /></td></tr>
-                  {renderRow(result.myEntry.row, result.myEntry.rank, true)}
-                </>
-              )}
-            </tbody>
-          </table>
-        )}
-      </div>
-    </div>
-  )
-}
-
 function MyScoresPanel({ t }: { t: (hu: string, en: string) => string }) {
-  const { session } = useAuth()
-  const [rows, setRows] = useState<MyScoreRow[]>([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    if (!session?.user?.id) return
-    fetchMyScores(session.user.id).then(data => { setRows(data); setLoading(false) })
-  }, [session])
+  const [rows] = useState(() => fetchMyScores())
+  const loading = false
 
   return (
     <div>
       <h2 className="text-xl font-bold text-slate-900 mb-1">{t('Saját eredményeim', 'My Results')}</h2>
-      <p className="text-sm text-slate-500 mb-6">{t('A te korábbi játékaid és pontjaid', 'Your previous games and scores')}</p>
+      <p className="text-sm text-slate-500 mb-6">{t('A korábbi játékaid és pontjaid ezen az eszközön (a böngésződ tárolja, sehova nem küldjük)', 'Your previous games and scores on this device (kept by your browser, never sent anywhere)')}</p>
 
       {loading ? (
         <div className="text-center py-16 text-slate-400 text-sm">{t('Betöltés…', 'Loading…')}</div>
@@ -270,18 +152,10 @@ function MyScoresPanel({ t }: { t: (hu: string, en: string) => string }) {
 // ─── Main GamesPage ───────────────────────────────────────────────────────────
 export default function GamesPage() {
   const { t, lang, setLang } = useI18n()
-  const { session, signOut } = useAuth()
-  const navigate = useNavigate()
   const [panel, setPanel] = useState<Panel>('games')
-
-  const handleSignOut = async () => {
-    await signOut()
-    navigate('/login')
-  }
 
   const NAV: { id: Panel; icon: string; labelHu: string; labelEn: string }[] = [
     { id: 'games',    icon: '🎮', labelHu: 'Játékok',          labelEn: 'Games' },
-    { id: 'rankings', icon: '🏆', labelHu: 'All Time Rankings', labelEn: 'All Time Rankings' },
     { id: 'myscores', icon: '📊', labelHu: 'Saját eredményeim', labelEn: 'My Results' },
   ]
 
@@ -300,15 +174,6 @@ export default function GamesPage() {
             <button onClick={() => setLang('hu')} className={`px-2 py-1 rounded-md font-semibold transition-colors ${lang === 'hu' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-400'}`}>HU</button>
             <button onClick={() => setLang('en')} className={`px-2 py-1 rounded-md font-semibold transition-colors ${lang === 'en' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-400'}`}>EN</button>
           </div>
-          {session?.user.email === 'orojansandor@gmail.com' && (
-            <Link to="/admin" className="text-xs text-indigo-600 border border-indigo-200 bg-indigo-50 px-2 py-1.5 rounded-lg font-semibold">🔐</Link>
-          )}
-          <button
-            onClick={handleSignOut}
-            className="text-xs text-slate-500 border border-slate-200 px-3 py-1.5 rounded-lg hover:bg-slate-50 transition-colors font-medium"
-          >
-            {t('Kilépés', 'Sign out')}
-          </button>
         </div>
       </header>
 
@@ -359,32 +224,12 @@ export default function GamesPage() {
             >EN</button>
           </div>
 
-          {session && (
-            <div className="space-y-1">
-              <div className="text-xs text-slate-400 truncate px-1">{session.user.email}</div>
-              {session.user.email === 'orojansandor@gmail.com' && (
-                <Link
-                  to="/admin"
-                  className="w-full flex items-center gap-2 text-xs text-indigo-600 hover:text-indigo-800 border border-indigo-200 bg-indigo-50 px-3 py-2 rounded-lg transition-colors font-semibold"
-                >
-                  🔐 Admin
-                </Link>
-              )}
-              <button
-                onClick={handleSignOut}
-                className="w-full text-left text-xs text-slate-500 hover:text-slate-800 border border-slate-200 px-3 py-2 rounded-lg transition-colors"
-              >
-                {t('Kilépés', 'Sign out')}
-              </button>
-            </div>
-          )}
         </div>
       </aside>
 
       {/* ── Main content ─────────────────────────────────────────────────── */}
       <main className="flex-1 px-4 sm:px-8 py-6 sm:py-8 max-w-3xl pb-24 md:pb-8">
         {panel === 'games'    && <GameCards t={t} />}
-        {panel === 'rankings' && <RankingsPanel t={t} />}
         {panel === 'myscores' && <MyScoresPanel t={t} />}
       </main>
 

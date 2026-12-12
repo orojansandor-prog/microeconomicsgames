@@ -1,7 +1,6 @@
 import { useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useI18n } from '../../lib/i18n'
-import { useAuth } from '../../lib/auth'
 import { submitScore } from '../../lib/scores'
 import { pickQuestions } from '../../engine/supply-demand-quiz'
 import { SD_LEVEL2_QUIZ } from '../../engine/supply-demand-quiz'
@@ -10,7 +9,6 @@ import SupplyDemandChart from './charts/SupplyDemandChart'
 import GameTimer from '../GameTimer'
 import QuizPanel from '../QuizPanel'
 import NotationBox from '../NotationBox'
-import Leaderboard from '../Leaderboard'
 
 type Phase = 'try' | 'quiz' | 'reveal'
 
@@ -29,10 +27,8 @@ function calcAccuracy(playerP: number, playerQ: number, shiftP: number, shiftQ: 
 
 export default function Level2() {
   const { t } = useI18n()
-  const { session } = useAuth()
 
   const [sc] = useState(() => pickSDRandom(SD_LEVEL2_SCENARIOS))
-  const [leaderboardKey, setLeaderboardKey] = useState(0)
   const ORIG = sc.orig
   const ORIG_Q = sc.origQ
   const ORIG_P = sc.origP
@@ -88,10 +84,8 @@ export default function Level2() {
     setQuizPoints(qp)
     setTotalScore(total)
 
-    if (session) {
+    {
       submitScore({
-        user_id: session.user.id,
-        user_email: session.user.email ?? '',
         level: 6,
         score: total,
         accuracy_points: ap,
@@ -99,7 +93,7 @@ export default function Level2() {
         quiz_points: qp,
         time_taken_seconds: TOTAL_SECONDS - remaining,
         scenario_id: sc.id,
-      }).then(() => setLeaderboardKey(k => k + 1))
+      })
     }
 
     setPhase('reveal')
@@ -399,11 +393,6 @@ export default function Level2() {
                     : t('💪 Gyakorolj még — két görbe, két hatás — bontsd szét őket!', '💪 Keep practicing — two curves, two effects — separate them!')}
                 </span>
               </div>
-              {!session && (
-                <p className="text-xs text-indigo-200 text-center">
-                  {t('Jelentkezz be az eredmény mentéséhez.', 'Sign in to save your score.')}
-                </p>
-              )}
             </div>
 
             {/* Result banner */}
@@ -542,11 +531,6 @@ export default function Level2() {
             </div>
 
             
-            {/* Leaderboard */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-              <h2 className="font-bold text-slate-800 mb-4">🏆 {t('2. szint (SD)', 'Level 2 (SD)')}</h2>
-              <Leaderboard level={6} refreshKey={leaderboardKey} />
-            </div>
 
             {/* Navigation */}
             <div className="flex gap-3">

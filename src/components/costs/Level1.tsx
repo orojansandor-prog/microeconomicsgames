@@ -1,7 +1,6 @@
 import { useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useI18n } from '../../lib/i18n'
-import { useAuth } from '../../lib/auth'
 import { submitScore } from '../../lib/scores'
 import { COST_SCENARIOS, pickCostRandom } from '../../engine/costs-scenarios'
 import { COSTS_L1_QUIZ, pickQuestions } from '../../engine/costs-quiz'
@@ -9,7 +8,6 @@ import CostsChart from './charts/CostsChart'
 import GameTimer from '../GameTimer'
 import QuizPanel from '../QuizPanel'
 import NotationBox from '../NotationBox'
-import Leaderboard from '../Leaderboard'
 
 type Phase = 'try' | 'quiz' | 'reveal'
 
@@ -17,9 +15,7 @@ const TOTAL_SECONDS = 300
 
 export default function Level1() {
   const { t } = useI18n()
-  const { session } = useAuth()
   const [sc] = useState(() => pickCostRandom(COST_SCENARIOS))
-  const [leaderboardKey, setLeaderboardKey] = useState(0)
   const [phase, setPhase] = useState<Phase>('try')
   const [assignments, setAssignments] = useState<Record<string, 'fix' | 'valtozo' | null>>(
     () => Object.fromEntries(sc.costItems.map(c => [c.id, null]))
@@ -71,10 +67,8 @@ export default function Level1() {
     setQuizPoints(qp)
     setTotalScore(total)
 
-    if (session) {
+    {
       submitScore({
-        user_id: session.user.id,
-        user_email: session.user.email ?? '',
         level: 9,
         score: total,
         accuracy_points: cp + tp,
@@ -82,7 +76,7 @@ export default function Level1() {
         quiz_points: qp,
         time_taken_seconds: TOTAL_SECONDS - remaining,
         scenario_id: sc.id,
-      }).then(() => setLeaderboardKey(k => k + 1))
+      })
     }
     setPhase('reveal')
   }
@@ -351,11 +345,6 @@ export default function Level1() {
               </div>
             </div>
 
-                        {/* Leaderboard */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-              <h2 className="font-bold text-slate-800 mb-4">🏆 {t('1. szint (Ktg)', 'Level 1 (Costs)')}</h2>
-              <Leaderboard level={9} refreshKey={leaderboardKey} />
-            </div>
 
             <div className="flex gap-3">
               <Link to="/games/costs" className="flex-1 text-center py-3 rounded-xl border border-slate-200 text-slate-600 hover:border-indigo-300 hover:text-indigo-600 font-medium transition-colors text-sm">

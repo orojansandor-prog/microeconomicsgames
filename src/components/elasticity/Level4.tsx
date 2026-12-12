@@ -1,14 +1,12 @@
 import { useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useI18n } from '../../lib/i18n'
-import { useAuth } from '../../lib/auth'
 import { YED_SCENARIO } from '../../engine/elasticity-scenarios'
 import { ELASTICITY_LEVEL4_QUIZ, pickQuestions } from '../../engine/elasticity-quiz'
 import { submitScore, calcTimeBonus } from '../../lib/scores'
 import ElasticityChart from './charts/ElasticityChart'
 import GameTimer from '../GameTimer'
 import QuizPanel from '../QuizPanel'
-import Leaderboard from '../Leaderboard'
 import NotationBox from '../NotationBox'
 
 type Phase = 'try' | 'quiz' | 'reveal'
@@ -18,7 +16,6 @@ const TOTAL_SECONDS = 120
 
 export default function ElasticityLevel4() {
   const { t } = useI18n()
-  const { session } = useAuth()
 
   const scenario = YED_SCENARIO
   const [phase, setPhase] = useState<Phase>('try')
@@ -26,7 +23,6 @@ export default function ElasticityLevel4() {
   const [timerRunning, setTimerRunning] = useState(true)
   const secondsRemainingRef = useRef(TOTAL_SECONDS)
   const [quizQuestions] = useState(() => pickQuestions(ELASTICITY_LEVEL4_QUIZ, 3))
-  const [leaderboardKey, setLeaderboardKey] = useState(0)
 
   const [accuracyPoints, setAccuracyPoints] = useState(0)
   const [timeBonus, setTimeBonusState] = useState(0)
@@ -82,10 +78,8 @@ export default function ElasticityLevel4() {
     setQuizPoints(qp)
     setTotalScore(total)
 
-    if (session) {
+    {
       submitScore({
-        user_id: session.user.id,
-        user_email: session.user.email ?? '',
         level: 24,
         score: total,
         accuracy_points: ap,
@@ -93,7 +87,7 @@ export default function ElasticityLevel4() {
         quiz_points: qp,
         time_taken_seconds: TOTAL_SECONDS - secondsRemainingRef.current,
         scenario_id: scenario.id,
-      }).then(() => setLeaderboardKey(k => k + 1))
+      })
     }
 
     setPhase('reveal')
@@ -375,11 +369,6 @@ export default function ElasticityLevel4() {
               </div>
             </div>
 
-            {/* Leaderboard */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-              <h2 className="font-bold text-slate-800 mb-4">🏆 {t('Toplista — 4. szint (YED)', 'Leaderboard — Level 4 (YED)')}</h2>
-              <Leaderboard level={24} refreshKey={leaderboardKey} />
-            </div>
 
             {/* Navigation */}
             <div className="flex gap-3">

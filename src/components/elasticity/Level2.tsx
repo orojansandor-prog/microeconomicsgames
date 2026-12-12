@@ -1,7 +1,6 @@
 import { useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useI18n } from '../../lib/i18n'
-import { useAuth } from '../../lib/auth'
 import { classifyPES } from '../../engine/elasticity'
 import { PES_SCENARIO } from '../../engine/elasticity-scenarios'
 import { ELASTICITY_LEVEL2_QUIZ, pickQuestions } from '../../engine/elasticity-quiz'
@@ -9,7 +8,6 @@ import { submitScore, calcTimeBonus } from '../../lib/scores'
 import ElasticityChart from './charts/ElasticityChart'
 import GameTimer from '../GameTimer'
 import QuizPanel from '../QuizPanel'
-import Leaderboard from '../Leaderboard'
 import NotationBox from '../NotationBox'
 
 type Phase = 'try' | 'quiz' | 'reveal'
@@ -18,7 +16,6 @@ const TOTAL_SECONDS = 150
 
 export default function ElasticityLevel2() {
   const { t } = useI18n()
-  const { session } = useAuth()
 
   const scenario = PES_SCENARIO
   const [phase, setPhase] = useState<Phase>('try')
@@ -31,7 +28,6 @@ export default function ElasticityLevel2() {
   const [timerRunning, setTimerRunning] = useState(true)
   const secondsRemainingRef = useRef(TOTAL_SECONDS)
   const [quizQuestions] = useState(() => pickQuestions(ELASTICITY_LEVEL2_QUIZ, 3))
-  const [leaderboardKey, setLeaderboardKey] = useState(0)
 
   const [accuracyPoints, setAccuracyPoints] = useState(0)
   const [timeBonus, setTimeBonusState] = useState(0)
@@ -87,10 +83,8 @@ export default function ElasticityLevel2() {
     setQuizPoints(qp)
     setTotalScore(total)
 
-    if (session) {
+    {
       submitScore({
-        user_id: session.user.id,
-        user_email: session.user.email ?? '',
         level: 22,
         score: total,
         accuracy_points: ap,
@@ -98,7 +92,7 @@ export default function ElasticityLevel2() {
         quiz_points: qp,
         time_taken_seconds: TOTAL_SECONDS - secondsRemainingRef.current,
         scenario_id: scenario.id,
-      }).then(() => setLeaderboardKey(k => k + 1))
+      })
     }
 
     setPhase('reveal')
@@ -380,11 +374,6 @@ export default function ElasticityLevel2() {
               </div>
             </div>
 
-            {/* Leaderboard */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-              <h2 className="font-bold text-slate-800 mb-4">🏆 {t('Toplista — 2. szint (PES)', 'Leaderboard — Level 2 (PES)')}</h2>
-              <Leaderboard level={22} refreshKey={leaderboardKey} />
-            </div>
 
             {/* Navigation */}
             <div className="flex gap-3">

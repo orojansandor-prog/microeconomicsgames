@@ -1,7 +1,6 @@
 import { useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useI18n } from '../../lib/i18n'
-import { useAuth } from '../../lib/auth'
 import { solveMonopoly } from '../../engine/monopoly'
 import { LEVEL1_SCENARIOS, pickRandom } from '../../engine/scenarios'
 import { LEVEL1_QUIZ, pickQuestions } from '../../engine/quiz'
@@ -10,7 +9,6 @@ import MonopolyChart from './charts/MonopolyChart'
 import RevealTable from './RevealTable'
 import GameTimer from '../GameTimer'
 import QuizPanel from '../QuizPanel'
-import Leaderboard from '../Leaderboard'
 import NotationBox from '../NotationBox'
 
 type Phase = 'try' | 'quiz' | 'reveal'
@@ -19,7 +17,6 @@ const TOTAL_SECONDS = 120
 
 export default function Level1() {
   const { t } = useI18n()
-  const { session } = useAuth()
 
   const [sc] = useState(() => pickRandom(LEVEL1_SCENARIOS))
   const [phase, setPhase] = useState<Phase>('try')
@@ -27,7 +24,6 @@ export default function Level1() {
   const [timerRunning, setTimerRunning] = useState(true)
   const secondsRemainingRef = useRef(TOTAL_SECONDS)
   const [quizQuestions] = useState(() => pickQuestions(LEVEL1_QUIZ, 3))
-  const [leaderboardKey, setLeaderboardKey] = useState(0)
 
   // Score state
   const [accuracyPoints, setAccuracyPoints] = useState(0)
@@ -103,10 +99,8 @@ export default function Level1() {
     setQuizPoints(qp)
     setTotalScore(total)
 
-    if (session) {
+    {
       submitScore({
-        user_id: session.user.id,
-        user_email: session.user.email ?? '',
         level: 1,
         score: total,
         accuracy_points: ap,
@@ -114,7 +108,7 @@ export default function Level1() {
         quiz_points: qp,
         time_taken_seconds: TOTAL_SECONDS - secondsRemainingRef.current,
         scenario_id: sc.id,
-      }).then(() => setLeaderboardKey(k => k + 1))
+      })
     }
 
     setPhase('reveal')
@@ -367,11 +361,6 @@ export default function Level1() {
                     : t('💪 Gyakorolj még — a piac nem kegyelmez!', '💪 Keep practicing — the market shows no mercy!')}
                 </span>
               </div>
-              {!session && (
-                <p className="text-xs text-indigo-200 text-center">
-                  {t('Jelentkezz be az eredmény mentéséhez és a toplista megtekintéséhez.', 'Sign in to save your score and see the leaderboard.')}
-                </p>
-              )}
             </div>
 
             {/* Eredmény banner */}
@@ -534,11 +523,6 @@ export default function Level1() {
               </div>
             </div>
 
-            {/* Leaderboard */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-              <h2 className="font-bold text-slate-800 mb-4">🏆 {t('Toplista — 1. szint', 'Leaderboard — Level 1')}</h2>
-              <Leaderboard level={1} refreshKey={leaderboardKey} />
-            </div>
 
             {/* Navigáció */}
             <div className="flex gap-3">
